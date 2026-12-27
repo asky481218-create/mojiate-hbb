@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>もじあて ヒット＆ブロー</title>
+  <link rel="icon" href="data:,">
   <style>
     /* ============================================================
        1. Strict Base & Reset (Prevent any layout breakage)
@@ -1732,20 +1733,16 @@
       'use strict';
 
       // ============================================================
-      // 0. Firebase Configuration (Optional - works cleanly offline!)
-      //    外部公開する場合は MANUAL_FIREBASE_CONFIG に値を入力してください。
+      // 0. Firebase Configuration (hiragana-dcc18 / moziate)
       // ============================================================
-      const MANUAL_FIREBASE_CONFIG = null;
-      /*
       const MANUAL_FIREBASE_CONFIG = {
         apiKey: "AIzaSyCsx8okQa01pG-L14LLc5vdnalG_lBikLg",
         authDomain: "hiragana-dcc18.firebaseapp.com",
         projectId: "hiragana-dcc18",
         storageBucket: "hiragana-dcc18.firebasestorage.app",
-        messagingSenderId: "1:73818592052:web:1335bab3f4c027fd3d0b61",
-        appId: ""
+        messagingSenderId: "73818592052",
+        appId: "1:73818592052:web:1335bab3f4c027fd3d0b61"
       };
-      */
 
       const APP_ID = (typeof __app_id !== 'undefined' && __app_id) ? __app_id : 'mojiate-v2';
       let fbConfig = null;
@@ -1757,7 +1754,7 @@
         }
       } catch (_) { fbConfig = null; }
 
-      let fb = { ready: false, db: null, auth: null, uid: null, mod: null };
+      let fb = { ready: false, connecting: false, lastError: '', db: null, auth: null, uid: null, mod: null };
 
       // ============================================================
       // 1. Strict 71-Character Whitelist & Row Groups
@@ -2063,7 +2060,7 @@
         el.textContent = msg;
         el.classList.add('show');
         clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => el.classList.remove('show'), 1900);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
       }
 
       function setInlineMsg(msg, isErr = false) {
@@ -2444,6 +2441,7 @@
 
         // ---- Secret Setup Phase ----
         if (state.screen === 'setup') {
+          if (state.mode === 'online' && state.onlineSecretSent) return;
           if (getActiveSecretDictCheck() && !DICT_SET.has(word)) {
             setInlineMsg(`「${word}」は辞書にありません`, true);
             const qa = document.getElementById('setup-quick-add');
@@ -2689,7 +2687,10 @@
       }
 
       async function initFirebaseSafely() {
-        if (!fbConfig) { setNetUI(false, 'オフライン'); return; }
+        if (!fbConfig) { setNetUI(false, 'オフライン'); fb.lastError = 'Firebase未設定'; return; }
+        fb.connecting = true;
+        fb.lastError = '';
+        setNetUI(false, '接続中…');
         try {
           const [appMod, authMod, fsMod] = await Promise.all([
             import('https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js'),
@@ -2705,12 +2706,14 @@
           } else {
             cred = await authMod.signInAnonymously(auth);
           }
-          fb = { ready: true, db, auth, uid: cred.user.uid, mod: fsMod };
+          fb = { ready: true, connecting: false, lastError: '', db, auth, uid: cred.user.uid, mod: fsMod };
           setNetUI(true, 'オンライン');
           syncSharedDict();
         } catch (err) {
           console.warn('Firebase offline fallback:', err);
           fb.ready = false;
+          fb.connecting = false;
+          fb.lastError = (err && (err.code || err.message)) || 'unknown';
           setNetUI(false, 'オフライン');
         }
       }
@@ -2727,7 +2730,9 @@
           });
           persistSharedCache();
           rebuildDictSet();
-        } catch (_) {}
+        } catch (e) {
+          console.warn('Shared dict sync error:', e);
+        }
       }
 
       async function addSharedWord(raw) {
@@ -2742,7 +2747,11 @@
             await fb.mod.setDoc(pubDoc('dictionary', w), { word: w, createdAt: fb.mod.serverTimestamp() });
             toast(`「${w}」を共有辞書に登録しました！`);
             return true;
-          } catch (_) {}
+          } catch (e) {
+            const code = e && e.code ? ` (${e.code})` : '';
+            toast(`共有保存に失敗しローカルに追加${code}`);
+            return true;
+          }
         }
         toast(`「${w}」をローカル辞書に追加しました`);
         return true;
@@ -2776,7 +2785,13 @@
         const err = document.getElementById('online-err');
         err.textContent = '';
         if (roomInput.length !== 3) { err.textContent = '3桁の数字（000〜999）を入力してください'; sfxError(); return; }
-        if (!fb.ready) { err.textContent = '現在オフラインです。Firebase設定後に利用できます。'; sfxError(); return; }
+        if (!fb.ready) {
+          err.textContent = fb.connecting
+            ? 'オンライン接続中です。少し待って再度お試しください。'
+            : `現在オフラインです${fb.lastError ? `（${fb.lastError}）` : ''}。`;
+          sfxError();
+          return;
+        }
 
         const code = roomInput;
         const ref = pubDoc('rooms', code);
@@ -2829,7 +2844,9 @@
           document.getElementById('wait-code').textContent = code;
           attachRoom(code);
         } catch (e) {
-          err.textContent = e && e.message === 'FULL' ? 'この番号は対戦中です。別の番号を入力してください。' : '接続に失敗しました';
+          err.textContent = e && e.message === 'FULL'
+            ? 'この番号は対戦中です。別の番号を入力してください。'
+            : `接続に失敗しました${e && e.code ? `（${e.code}）` : ''}`;
           sfxError();
         }
       }
@@ -2847,7 +2864,9 @@
           if (d.status === 'abandoned') {
             toast('相手が退出しました');
             closeModal('modal-online'); closeModal('modal-result');
-            detachRoom(); showScreen('home'); renderHeader();
+            detachRoom();
+            state.roomCode = ''; state.myRole = null; state.roomData = null; state.onlineSecretSent = false;
+            showScreen('home'); renderHeader();
             return;
           }
           if (d.status === 'waiting') return;
@@ -2908,6 +2927,9 @@
               }, { merge: true }).catch(() => {});
             }
           }
+        }, err => {
+          console.warn('Room sync error:', err);
+          toast(`同期エラー${err && err.code ? ` (${err.code})` : ''}`);
         });
       }
 
@@ -2929,7 +2951,10 @@
               updatedAtMs: Date.now()
             });
           });
-        } catch (_) { state.onlineSecretSent = false; toast('送信に失敗しました'); }
+        } catch (e) {
+          state.onlineSecretSent = false;
+          toast(`送信に失敗しました${e && e.code ? ` (${e.code})` : ''}`);
+        }
       }
 
       async function submitOnlineGuess(word) {
@@ -2955,7 +2980,9 @@
             } else { upd.turn = oppRole; }
             tx.update(ref, upd);
           });
-        } catch (_) { toast('送信に失敗しました'); }
+        } catch (e) {
+          toast(`送信に失敗しました${e && e.code ? ` (${e.code})` : ''}`);
+        }
       }
 
       // ============================================================
@@ -3124,7 +3151,7 @@
         if (state.phase === 'finished') return;
         if (state.mode === 'online' && fb.ready) {
           const opp = state.myRole === 'p1' ? 'p2' : 'p1';
-          await fb.mod.setDoc(pubDoc('rooms', state.roomCode), { status: 'finished', winner: opp, updatedAtMs: Date.now() }, { merge: true }).catch(() => {});
+          await fb.mod.setDoc(pubDoc('rooms', state.roomCode), { status: 'finished', winner: opp, updatedAt: fb.mod.serverTimestamp(), updatedAtMs: Date.now() }, { merge: true }).catch(() => {});
           return;
         }
         finishLocalGame(state.mode === 'solo' ? 'lose' : (state.turn === 1 ? 'p2' : 'p1'));
@@ -3168,7 +3195,7 @@
       });
       document.getElementById('res-replay-btn').addEventListener('click', async () => {
         if (state.mode === 'online' && fb.ready) {
-          await fb.mod.setDoc(pubDoc('rooms', state.roomCode), { [`rematch.${state.myRole}`]: true, updatedAtMs: Date.now() }, { merge: true }).catch(() => {});
+          await fb.mod.setDoc(pubDoc('rooms', state.roomCode), { rematch: { [state.myRole]: true }, updatedAt: fb.mod.serverTimestamp(), updatedAtMs: Date.now() }, { merge: true }).catch(() => {});
           toast('再戦リクエストを送りました');
           return;
         }
