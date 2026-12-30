@@ -18,11 +18,11 @@
   --muted: #64748b;
   --border: #e2e8f0;
   --border-strong: #cbd5e1;
-  --accent: #3730a3;
-  --accent-hover: #312e81;
+  --accent: #000000;
+  --accent-hover: #262626;
   --accent-text: #ffffff;
-  --accent-soft: #eef2ff;
-  --accent-border: #c7d2fe;
+  --accent-soft: rgba(0, 0, 0, 0.06);
+  --accent-border: rgba(0, 0, 0, 0.30);
   --c-blue: #2563eb;
   --c-green: #16a34a;
   --c-purple: #9333ea;
@@ -60,7 +60,7 @@ html, body {
   font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
   height: 100%; overflow: hidden;
 }
-button, input { font-family: inherit; color: inherit; }
+button, input, select { font-family: inherit; color: inherit; }
 button { cursor: pointer; border: none; background: none; padding: 0; }
 button:disabled { opacity: 0.45; cursor: not-allowed; }
 .app {
@@ -76,6 +76,9 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
   display: flex; align-items: center; justify-content: space-between;
   padding: calc(12px + env(safe-area-inset-top)) 16px 10px;
   background: var(--surface); border-bottom: 1px solid var(--border);
+}
+.topbar-actions {
+  display: flex; align-items: center; gap: 8px;
 }
 .profile-btn {
   display: flex; align-items: center; gap: 10px;
@@ -150,28 +153,13 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
   padding: 6px 10px; border-radius: 8px; font-size: 12px; font-weight: 700;
   background: var(--surface-2); border: 1px solid var(--border); white-space: nowrap;
 }
-.mini-btn.danger { color: var(--c-red); border-color: rgba(220, 38, 38, 0.3); }
-.game-badges { display: flex; align-items: center; gap: 5px; flex: 1; min-width: 0; overflow: hidden; }
-.badge {
-  font-size: 11px; font-weight: 700; padding: 4px 8px; border-radius: 999px;
-  background: var(--surface-2); border: 1px solid var(--border);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+.mini-btn.exit-red {
+  border-radius: 0;
+  background: var(--c-red);
+  border-color: var(--c-red);
+  color: #ffffff;
 }
-.badge-accent { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent); }
-.badge-timer { font-variant-numeric: tabular-nums; min-width: 44px; text-align: center; }
-.badge-timer.warn { color: var(--c-red); border-color: var(--c-red); }
-
-.rule-chips {
-  display: none; gap: 5px; padding: 5px 10px;
-  background: var(--surface); border-bottom: 1px solid var(--border);
-  overflow-x: auto; flex-shrink: 0;
-}
-.rule-chips.show { display: flex; }
-.r-chip {
-  font-size: 10px; font-weight: 700; padding: 3px 7px; border-radius: 999px;
-  background: var(--surface-2); border: 1px solid var(--border); white-space: nowrap;
-}
-.r-chip.ban { background: var(--ban-bg); border-color: var(--ban-border); color: var(--c-red); }
+.mini-btn.exit-red:active { opacity: 0.85; }
 
 .players-bar {
   display: flex; align-items: center; justify-content: space-between;
@@ -185,7 +173,9 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .p-score {
   font-size: 13px; font-weight: 900; padding: 2px 9px; border-radius: 999px;
   background: var(--surface-2); font-variant-numeric: tabular-nums; white-space: nowrap;
+  min-width: 44px; text-align: center;
 }
+.p-score.warn { color: var(--c-red); }
 
 .turn-bar {
   padding: 6px 12px; text-align: center; font-size: 12px; font-weight: 800;
@@ -193,6 +183,19 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 }
 .turn-bar.mine { background: var(--accent-soft); color: var(--accent); }
 .turn-bar.last { background: rgba(220, 38, 38, 0.1); color: var(--c-red); }
+
+.turn-timer-wrap {
+  width: 100%; height: 6px;
+  background: var(--surface-3);
+  overflow: hidden; flex-shrink: 0;
+}
+.turn-timer-bar {
+  height: 100%; width: 100%;
+  background: var(--c-green);
+  transition: width 0.1s linear, background-color 0.2s ease;
+}
+.turn-timer-bar.mid { background: #eab308; }
+.turn-timer-bar.low { background: var(--c-red); }
 
 .game-body {
   flex: 1; min-height: 0; display: flex; flex-direction: column;
@@ -205,8 +208,10 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
   border-radius: var(--radius); padding: 18px; text-align: center;
 }
 .setup-panel.show { display: flex; }
-.setup-title { font-size: 16px; font-weight: 900; }
-.setup-desc { font-size: 12px; color: var(--muted); line-height: 1.6; }
+.setup-genre-wrap { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.setup-genre-label { font-size: 13px; font-weight: 700; color: var(--muted); }
+.setup-genre { font-size: 32px; font-weight: 900; letter-spacing: 0.04em; line-height: 1.2; }
+.setup-genre.none { font-size: 24px; color: var(--muted); }
 .setup-wait { font-size: 13px; font-weight: 700; color: var(--accent); }
 
 .board-panel {
@@ -301,6 +306,7 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 }
 .fk-key:active { background: var(--surface-2); transform: translateY(1px); }
 .fk-key.fn { background: var(--surface-3); font-size: 13px; font-weight: 800; }
+.fk-key.fn.daku { font-size: 12px; }
 .fk-key.submit { background: var(--accent); color: #fff; border-color: var(--accent); font-size: 14px; }
 .fk-key.submit:disabled { background: var(--surface-3); color: var(--muted); border-color: var(--border); opacity: 0.7; }
 .fk-key.banned {
@@ -361,7 +367,14 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
   width: 32px; height: 32px; border-radius: 8px; background: var(--surface-2);
   display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 700;
 }
-.modal-body { padding: 14px 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+.modal-body {
+  padding: 14px 16px; overflow-y: auto;
+  flex: 1 1 auto; min-height: 0;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain; touch-action: pan-y;
+  display: flex; flex-direction: column; gap: 12px;
+}
+.modal-body > * { flex-shrink: 0; }
 .modal-foot { padding: 12px 16px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; flex-shrink: 0; }
 
 /* Code modal & Seg buttons */
@@ -403,17 +416,19 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .chip-btn {
   height: 32px; border-radius: 8px; font-size: 11px; font-weight: 700;
   background: var(--surface-2); border: 1px solid var(--border);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 4px;
 }
 .chip-btn.active { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent); }
-.text-input {
+.text-input, .select-input {
   width: 100%; height: 40px; border-radius: 10px;
   border: 1px solid var(--border-strong); background: var(--surface);
   padding: 0 12px; font-size: 14px; font-weight: 700;
 }
-.text-input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.text-input:focus, .select-input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 
 .adv-details {
-  border: 1px solid var(--border); border-radius: 12px; background: var(--bg); overflow: hidden;
+  border: 1px solid var(--border); border-radius: 12px; background: var(--bg);
+  overflow: hidden; flex-shrink: 0;
 }
 .adv-details summary {
   list-style: none; cursor: pointer; padding: 10px 12px;
@@ -473,8 +488,9 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 
 /* Result & Stats */
 .res-outcome { font-size: 26px; font-weight: 900; text-align: center; }
-.res-outcome.win { color: var(--accent); }
+.res-outcome.win { color: var(--c-blue); }
 .res-outcome.lose { color: var(--c-red); }
+.res-outcome.draw { color: var(--c-green); }
 .res-reason { font-size: 12px; font-weight: 700; color: var(--muted); text-align: center; }
 .res-answers { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .ans-box {
@@ -516,6 +532,25 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .rank-no { width: 26px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .rank-word { flex: 1; letter-spacing: 0.08em; }
 .rank-cnt { color: var(--accent); font-variant-numeric: tabular-nums; }
+
+/* Vote Modal */
+.vote-card {
+  background: var(--surface-2); border: 1px solid var(--border);
+  border-radius: 14px; padding: 24px 16px;
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+}
+.vote-word { font-size: 32px; font-weight: 900; letter-spacing: 0.12em; }
+.vote-genre { font-size: 13px; font-weight: 800; color: var(--muted); }
+.vote-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; margin-top: 8px; }
+.vote-btn {
+  height: 44px; border-radius: 12px; font-size: 14px; font-weight: 800;
+  transition: transform 0.08s ease, background 0.15s ease;
+}
+.vote-btn:active { transform: scale(0.98); }
+.vote-btn.agree { background: var(--c-green); color: #ffffff; border: 1.5px solid #15803d; }
+.vote-btn.agree:active { background: #15803d; }
+.vote-btn.disagree { background: var(--c-red); color: #ffffff; border: 1.5px solid #b91c1c; }
+.vote-btn.disagree:active { background: #b91c1c; }
 
 .rule-list { display: flex; flex-direction: column; gap: 8px; font-size: 13px; line-height: 1.6; }
 .rule-color-row { display: flex; align-items: center; gap: 10px; }
@@ -569,9 +604,14 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
         </span>
         <span id="home-name" class="home-name">ゲスト</span>
       </button>
-      <button id="btn-settings" class="icon-btn" type="button" aria-label="設定">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
-      </button>
+      <div class="topbar-actions">
+        <button id="btn-stats" class="icon-btn" type="button" aria-label="戦績" title="戦績">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"/><line x1="13" y1="19" x2="19" y2="13"/><line x1="16" y1="16" x2="20" y2="20"/><line x1="19" y1="21" x2="21" y2="19"/><polyline points="14.5 6.5 18 3 21 3 21 6 17.5 9.5"/><line x1="5" y1="14" x2="9" y2="18"/><line x1="7" y1="17" x2="4" y2="20"/><line x1="3" y1="19" x2="5" y2="21"/></svg>
+        </button>
+        <button id="btn-settings" class="icon-btn" type="button" aria-label="設定">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+        </button>
+      </div>
     </header>
     <main class="home-main">
       <div class="hero">
@@ -593,7 +633,7 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
           </button>
         </div>
         <nav class="home-dock" aria-label="メニュー">
-          <button id="btn-stats" class="dock-btn" type="button">戦績</button>
+          <button id="btn-vote" class="dock-btn" type="button">投票</button>
           <button id="btn-rules" class="dock-btn" type="button">ルール</button>
           <button id="btn-ranking" class="dock-btn" type="button">ランキング</button>
         </nav>
@@ -604,15 +644,8 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
   <!-- Game (shared setup & playing) -->
   <section id="view-game" class="screen">
     <div class="game-top">
-      <button id="btn-game-exit" class="mini-btn" type="button">退出</button>
-      <div class="game-badges">
-        <span id="game-mode-badge" class="badge badge-accent">レート戦</span>
-        <span id="game-genre-badge" class="badge">お題</span>
-      </div>
-      <span id="game-timer" class="badge badge-timer">30s</span>
-      <button id="btn-surrender" class="mini-btn danger" type="button" style="display:none;">降参</button>
+      <button id="btn-game-exit" class="mini-btn exit-red" type="button">降参</button>
     </div>
-    <div id="game-rule-chips" class="rule-chips"></div>
     <div class="players-bar">
       <div class="p-side">
         <div>
@@ -620,7 +653,7 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
           <div id="bar-me-meta" class="p-meta">R1500</div>
         </div>
       </div>
-      <div id="bar-score" class="p-score">0 - 0</div>
+      <div id="bar-score" class="p-score">--</div>
       <div class="p-side right">
         <div>
           <div id="bar-opp-name" class="p-name">相手</div>
@@ -629,11 +662,16 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
       </div>
     </div>
     <div id="turn-bar" class="turn-bar">準備中</div>
+    <div class="turn-timer-wrap" aria-hidden="true">
+      <div id="turn-timer-bar" class="turn-timer-bar"></div>
+    </div>
 
     <div class="game-body">
       <div id="setup-panel" class="setup-panel">
-        <div id="setup-title" class="setup-title">お題の3文字を設定</div>
-        <div id="setup-desc" class="setup-desc">下のキーボードで相手にあてさせる3文字を入力し、「送信」を押してください。</div>
+        <div class="setup-genre-wrap">
+          <div id="setup-genre-label" class="setup-genre-label">お題</div>
+          <div id="setup-genre" class="setup-genre"></div>
+        </div>
         <div id="setup-wait" class="setup-wait"></div>
       </div>
 
@@ -710,7 +748,7 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
               <button class="info-btn" data-tip="charSet" type="button" aria-label="文字セットの説明">i</button>
             </div>
             <div class="seg-row">
-              <button class="seg-btn active" data-rule-char="all71" type="button">71文字</button>
+              <button class="seg-btn active" data-rule-char="all81" type="button">81文字</button>
               <button class="seg-btn" data-rule-char="seion46" type="button">清音46</button>
             </div>
           </div>
@@ -778,7 +816,7 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
       </details>
 
       <div id="code-err" class="err-line"></div>
-      <div class="small-note">※3桁コード対戦はレート変動・ランキング集計の対象外です。同じ番号に待機中の部屋がある場合は、その部屋のルールで入室します。</div>
+      <div class="small-note">※3桁コード対戦はレート変動の対象外です。同じ番号に待機中の部屋がある場合は、その部屋のルールで入室します。</div>
     </div>
     <div class="modal-foot">
       <button id="btn-code-start" class="btn-primary" type="button">マッチング開始</button>
@@ -872,18 +910,13 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
     <div class="modal-head"><div class="modal-title">対局結果</div></div>
     <div class="modal-body">
       <div id="res-outcome" class="res-outcome">勝利</div>
-      <div id="res-reason" class="res-reason"></div>
+      <div id="res-reason" class="res-reason" style="display:none;"></div>
       <div class="res-answers">
         <div class="ans-box"><div class="ans-label">あなたのお題</div><div id="res-my-word" class="ans-word">---</div></div>
         <div class="ans-box"><div class="ans-label">相手のお題</div><div id="res-opp-word" class="ans-word">---</div></div>
       </div>
       <div id="res-delta-box" class="delta-box" style="display:none;"></div>
-      <div id="res-score-box" class="delta-box"></div>
-      <div class="toggle-line">
-        <span>感想戦（相手の文字を表示）</span>
-        <button id="btn-res-reveal-toggle" class="toggle-pill on" type="button">ON</button>
-      </div>
-      <button id="btn-res-replay" class="btn-secondary" type="button">盤面で再再生</button>
+      <button id="btn-res-replay" class="btn-secondary" type="button">盤面を再生</button>
     </div>
     <div class="modal-foot">
       <div class="btn-row">
@@ -933,6 +966,37 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
   </div>
 </div>
 
+<!-- 投票 -->
+<div id="modal-vote" class="modal-backdrop">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title">投票</div>
+      <button class="modal-close" data-close="modal-vote" type="button">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="seg-row">
+        <button class="seg-btn active" data-vote-tab="vote" type="button">投票</button>
+        <button class="seg-btn" data-vote-tab="register" type="button">新規登録</button>
+      </div>
+      <div id="vote-panel-vote">
+        <div id="vote-card-wrap"></div>
+      </div>
+      <div id="vote-panel-register" style="display:none;flex-direction:column;gap:12px;">
+        <div class="form-group">
+          <span class="form-label">単語（ひらがな3文字）</span>
+          <input id="vote-word-input" class="text-input" type="text" maxlength="3" placeholder="例：あいす">
+        </div>
+        <div class="form-group">
+          <span class="form-label">ジャンル</span>
+          <select id="vote-genre-select" class="select-input"></select>
+        </div>
+        <div id="vote-reg-err" class="err-line"></div>
+        <button id="btn-vote-submit" class="btn-primary" type="button">登録する</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- ルール -->
 <div id="modal-rules" class="modal-backdrop">
   <div class="modal">
@@ -942,12 +1006,12 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
     </div>
     <div class="modal-body">
       <div class="rule-list">
-        <div>お互いにお題のひらがな3文字（清音46＋濁音20＋半濁音5の計71文字）を決め、先に相手の3文字を当てた方の勝ちです。</div>
+        <div>お互いにお題のひらがな3文字（清音46＋濁音20＋半濁音5＋小書き10の計81文字）を決め、先に相手の3文字を当てた方の勝ちです。</div>
         <div class="rule-color-row"><span class="rc-dot" style="background:var(--c-blue);"></span><span><b>青：</b>文字も位置も完全一致</span></div>
-        <div class="rule-color-row"><span class="rc-dot" style="background:var(--c-green);"></span><span><b>緑：</b>同じ文字または濁点・半濁点違い</span></div>
+        <div class="rule-color-row"><span class="rc-dot" style="background:var(--c-green);"></span><span><b>緑：</b>同じ文字または濁点・半濁点・小書き違い</span></div>
         <div class="rule-color-row"><span class="rc-dot" style="background:var(--c-purple);"></span><span><b>紫：</b>同じ行（あ行・か行など）の文字</span></div>
         <div class="rule-color-row"><span class="rc-dot" style="background:var(--c-red);"></span><span><b>赤：</b>該当なし</span></div>
-        <div class="small-note">・判定は <b>青 → 緑 → 紫 → 赤</b> の順で1文字につき1回ずつ消費して判定します。<br>・先攻が先に正解しても、後攻にはラスト1手が与えられます（同手正解で引き分け）。<br>・レート戦では同じ相手との連続再戦や極端な短時間決着時にレート変動が抑えられます。<br>・3桁コード対戦は詳細設定を変更して遊べます（レート・ランキング対象外）。</div>
+        <div class="small-note">・判定は <b>青 → 緑 → 紫 → 赤</b> の順で1文字につき1回ずつ消費して判定します。<br>・先攻が先に正解しても、後攻にはラスト1手が与えられます（同手正解で引き分け）。<br>・レート戦では同じ相手との連続再戦や極端な短時間決着時にレート変動が抑えられます。<br>・3桁コード対戦は詳細設定を変更して遊べます（レート対象外・お題ランキング集計対象）。</div>
       </div>
     </div>
   </div>
@@ -965,9 +1029,8 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
         <button class="seg-btn active" data-rank-tab="secret" type="button">よく使われるお題</button>
         <button class="seg-btn" data-rank-tab="opening" type="button">よく使われる初手</button>
       </div>
-      <div id="rank-genre-wrap" class="chip-grid"></div>
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-        <span id="rank-meta" class="small-note">レート戦集計（1回以上・上位50件）</span>
+        <span id="rank-meta" class="small-note">全ジャンル合算（1回以上・上位50件）</span>
         <button id="btn-rank-refresh" class="mini-btn" type="button">更新</button>
       </div>
       <div id="rank-list" class="rank-list"></div>
@@ -984,7 +1047,7 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
     </div>
     <div class="modal-body">
       <div id="kana-rows" class="kana-rows"></div>
-      <div class="small-note">青＝完全一致 / 緑＝同文字・濁点違い / 紫＝行一致 / 取消線＝該当なし・禁止行</div>
+      <div class="small-note">青＝完全一致 / 緑＝同文字・濁点・半濁点・小書き違い / 紫＝行一致 / 取消線＝該当なし・禁止行</div>
     </div>
   </div>
 </div>
@@ -1031,7 +1094,7 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
         <span>効果音</span>
         <button id="btn-set-sound" class="toggle-pill on" type="button">ON</button>
       </div>
-      <div class="small-note">データはすべてブラウザ内とFirestoreの公開対戦部屋・匿名統計にのみ保存されます。</div>
+      <div class="small-note">データはすべてブラウザ内とFirestoreの公開対戦部屋・匿名統計・投票データにのみ保存されます。</div>
     </div>
   </div>
 </div>
@@ -1041,8 +1104,8 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebas
 import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
 import {
   getFirestore, doc, collection, query, where, orderBy, limit,
-  getDoc, getDocs, setDoc, updateDoc, runTransaction, onSnapshot,
-  serverTimestamp, increment
+  getDocs, setDoc, updateDoc, runTransaction, onSnapshot,
+  serverTimestamp
 } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -1060,12 +1123,28 @@ const db = getFirestore(app);
 const BASE_PATH = "artifacts/mojiate-v2/public/data";
 
 // Constants
-const GENRES = ["食べ物", "生き物", "日用品", "場所", "体の部位", "日本の地名"];
+const GENRES = ["野菜", "魚", "果物", "体の部位", "地名", "元素名", "哺乳類", "ネットミーム"];
+const INITIAL_WORDS_BY_GENRE = {
+  "野菜": ["とまと", "れたす", "ごぼう", "もやし", "おくら", "せろり", "わさび", "みずな", "ぱせり", "みつば"],
+  "魚": ["まぐろ", "かつお", "いわし", "さんま", "ひらめ", "うなぎ", "あなご", "にしん", "めだか", "かれい"],
+  "果物": ["りんご", "みかん", "ばなな", "いちご", "ぶどう", "めろん", "すいか", "れもん", "らいち", "あんず"],
+  "体の部位": ["あたま", "おなか", "せなか", "おでこ", "まぶた", "まつげ", "まゆげ", "うなじ", "こぶし", "かかと"],
+  "地名": ["なごや", "こうべ", "あきた", "ぐんま", "ながの", "とやま", "しまね", "えひめ", "こうち", "おたる"],
+  "元素名": ["すいそ", "さんそ", "ちっそ", "たんそ", "ふっそ", "えんそ", "ようそ", "いおう", "ねおん", "ちたん"],
+  "哺乳類": ["きりん", "うさぎ", "たぬき", "きつね", "いるか", "くじら", "ごりら", "ぱんだ", "ひつじ", "ねずみ"],
+  "ネットミーム": ["ぬるぽ", "わろた", "うぽつ", "わこつ", "おわた", "やるお", "ぴえん", "じわる", "えあぷ", "それな"]
+};
+const ALL_INITIAL_WORDS = new Set(Object.values(INITIAL_WORDS_BY_GENRE).flat());
+const VOTE_APPROVE_THRESHOLD = 5;
+const VOTE_REJECT_THRESHOLD = 2;
+
 const BAN_ROWS = ["あ", "か", "さ", "た", "な", "は", "ま", "ら"];
 const RANKING_MIN_COUNT = 1;
 const RANK_COOLDOWN_MS = 15000;
 const SETUP_LIMIT_MS = 60000;
 const RECLAIM_MS = 1200000; // 20min
+const ROLL_BUFFER_MS = 4500;
+const REMATCH_ROLL_BUFFER_MS = 2200;
 const SAVE_KEY = "mojiate_save_v2";
 
 const SEION_ROWS = {
@@ -1081,28 +1160,31 @@ const SEION_ROWS = {
   "わ": ["わ","を","ん","",""]
 };
 const ALL_ROWS_KANA = [
-  ["あ","あいうえお"], ["か","かきくけこがぎぐげご"], ["さ","さしすせそざじずぜぞ"],
-  ["た","たちつてとだぢづでど"], ["な","なにぬねの"], ["は","はひふへほばびぶべぼぱぴぷぺぽ"],
-  ["ま","まみむめも"], ["や","やゆよ"], ["ら","らりるれろ"], ["わ","わをん"]
+  ["あ","あいうえおぁぃぅぇぉ"], ["か","かきくけこがぎぐげご"], ["さ","さしすせそざじずぜぞ"],
+  ["た","たちつてとだぢづでどっ"], ["な","なにぬねの"], ["は","はひふへほばびぶべぼぱぴぷぺぽ"],
+  ["ま","まみむめも"], ["や","やゆよゃゅょ"], ["ら","らりるれろ"], ["わ","わをんゎ"]
 ];
 const CHAR_ROW = {};
 const CHAR_BASE = {};
 const SEION_SET = new Set();
-const ALL71_SET = new Set();
+const ALL81_SET = new Set();
 for (const [row, chars] of ALL_ROWS_KANA) {
   for (const ch of chars) {
     CHAR_ROW[ch] = row;
-    ALL71_SET.add(ch);
+    ALL81_SET.add(ch);
   }
 }
 for (const row of Object.values(SEION_ROWS)) {
   for (const ch of row) if (ch) SEION_SET.add(ch);
 }
 const DAKU_GROUPS = [
+  ["あ","ぁ"],["い","ぃ"],["う","ぅ"],["え","ぇ"],["お","ぉ"],
   ["か","が"],["き","ぎ"],["く","ぐ"],["け","げ"],["こ","ご"],
   ["さ","ざ"],["し","じ"],["す","ず"],["せ","ぜ"],["そ","ぞ"],
-  ["た","だ"],["ち","ぢ"],["つ","づ"],["て","で"],["と","ど"],
-  ["は","ば","ぱ"],["ひ","び","ぴ"],["ふ","ぶ","ぷ"],["へ","べ","ぺ"],["ほ","ぼ","ぽ"]
+  ["た","だ"],["ち","ぢ"],["つ","づ","っ"],["て","で"],["と","ど"],
+  ["は","ば","ぱ"],["ひ","び","ぴ"],["ふ","ぶ","ぷ"],["へ","べ","ぺ"],["ほ","ぼ","ぽ"],
+  ["や","ゃ"],["ゆ","ゅ"],["よ","ょ"],
+  ["わ","ゎ"]
 ];
 const DAKU_NEXT = {};
 for (const g of DAKU_GROUPS) {
@@ -1111,11 +1193,11 @@ for (const g of DAKU_GROUPS) {
     DAKU_NEXT[g[i]] = g[(i + 1) % g.length];
   }
 }
-for (const ch of ALL71_SET) if (!CHAR_BASE[ch]) CHAR_BASE[ch] = ch;
+for (const ch of ALL81_SET) if (!CHAR_BASE[ch]) CHAR_BASE[ch] = ch;
 
 const DEFAULT_RULE = {
   genreMode: "random",
-  charSet: "all71",
+  charSet: "all81",
   bannedRowMode: "none",
   turnLimitSec: 30,
   oppView: "color",
@@ -1131,17 +1213,17 @@ const INFO_TIPS = {
   },
   charSet: {
     title: "文字セット",
-    desc: "使用できる文字の範囲を切り替えます。「清音46」を選ぶと濁音・半濁音キーが無効になります。",
-    ex: "例：清音46では「りんご」→ 入力不可（「りんこ」等はOK）"
+    desc: "使用できる文字の範囲を切り替えます。「清音46」を選ぶと濁音・半濁音・小書き文字が無効になります。",
+    ex: "例：清音46では「りんご」「ちっそ」→ 入力不可（「りんこ」等はOK）"
   },
   bannedRow: {
     title: "禁止行",
-    desc: "あ〜ら行（8行）から1行を選び、その行の文字（濁音・半濁音含む）を使えなくします。「ランダム」は部屋作成時に抽選します。",
+    desc: "あ〜ら行（8行）から1行を選び、その行の文字（濁音・半濁音・小書き含む）を使えなくします。「ランダム」はマッチング成立後に2人で抽選演出を見て決定します。",
     ex: "例：か行が禁止なら「か・き・く・け・こ・が・ぎ・ぐ・げ・ご」がブロックされます"
   },
   turnLimit: {
     title: "制限時間",
-    desc: "1手ごとの制限時間です。「なし」を選ぶと時間切れなし（バッジは∞表示）で遊べます。",
+    desc: "1手ごとの制限時間です。「なし」を選ぶと時間切れなし（∞表示）で遊べます。",
     ex: "例：15s＝早押し / 60s＝じっくり推理"
   },
   oppView: {
@@ -1206,6 +1288,7 @@ const state = {
   tickTimer: null,
   rollTimer: null,
   activeSessionId: null,
+  rolledSessionId: null,
   handledFinishedKey: null,
   // Input
   inputChars: ["", "", ""],
@@ -1222,10 +1305,17 @@ const state = {
   postRevealVisible: true,
   // Ranking
   rankTab: "secret",
-  rankGenre: GENRES[0],
   rankCache: {},
   rankCooldownUntil: 0,
   rankCooldownTimer: null,
+  // Vote & Word Pool
+  voteTab: "vote",
+  pendingWords: [],
+  votedWordsSession: new Set(),
+  approvedWordsByGenre: {},
+  voteLoading: false,
+  votingBusy: false,
+  registeringWord: false,
   // Audio
   audioCtx: null,
   toastTimer: null
@@ -1296,8 +1386,8 @@ function clearRevealTimers() {
 
 // Rule helpers
 function isCharAllowedBySet(ch, rule) {
-  if (!rule) return ALL71_SET.has(ch);
-  return rule.charSet === "seion46" ? SEION_SET.has(ch) : ALL71_SET.has(ch);
+  if (!rule) return ALL81_SET.has(ch);
+  return rule.charSet === "seion46" ? SEION_SET.has(ch) : ALL81_SET.has(ch);
 }
 function isCharBanned(ch, bannedRow) {
   return !!bannedRow && CHAR_ROW[ch] === bannedRow;
@@ -1326,7 +1416,7 @@ function evaluateGuess(guess, secret) {
   for (let i = 0; i < 3; i++) {
     if (g[i] === s[i]) { colors[i] = "blue"; gUsed[i] = true; sUsed[i] = true; }
   }
-  // 2. Green (same char or dakuten/handakuten diff)
+  // 2. Green (same char or dakuten/handakuten/small kana diff)
   for (let i = 0; i < 3; i++) {
     if (gUsed[i]) continue;
     for (let j = 0; j < 3; j++) {
@@ -1349,31 +1439,55 @@ function evaluateGuess(guess, secret) {
   return colors;
 }
 
-function getRuleChips(rule, bannedRow) {
-  const chips = [];
-  if (!rule) return chips;
-  if (rule.charSet === "seion46") chips.push({ text: "清音46", ban: false });
-  if (bannedRow) {
-    const suffix = rule.bannedRowMode === "random" ? " (抽選)" : "";
-    chips.push({ text: `禁:${bannedRow}行${suffix}`, ban: true });
-  }
-  if (rule.turnLimitSec !== 30) chips.push({ text: rule.turnLimitSec === 0 ? "時間:∞" : `${rule.turnLimitSec}s`, ban: false });
-  if (rule.oppView === "hidden") chips.push({ text: "相手列:隠す", ban: false });
-  if (rule.oppView === "word") chips.push({ text: "相手列:文字", ban: false });
-  if (!rule.allowDup) chips.push({ text: "重複NG", ban: false });
-  if (!rule.lastChance) chips.push({ text: "ラスト1手なし", ban: false });
-  return chips;
-}
-
 function updateAdvSummary() {
   let n = 0;
-  if (state.draftRule.charSet !== "all71") n++;
+  if (state.draftRule.charSet !== "all81") n++;
   if (state.draftRule.bannedRowMode !== "none") n++;
   if (state.draftRule.turnLimitSec !== 30) n++;
   if (state.draftRule.oppView !== "color") n++;
   if (!state.draftRule.allowDup) n++;
   if (!state.draftRule.lastChance) n++;
   $("code-adv-summary").textContent = n > 0 ? `詳細設定（${n}）` : "詳細設定";
+}
+
+// Word Pool helpers (initial 10 per genre + Firestore approved words)
+function getGenreWordPool(genre) {
+  const poolSet = new Set();
+  if (genre) {
+    for (const w of (INITIAL_WORDS_BY_GENRE[genre] || [])) poolSet.add(w);
+    for (const w of (state.approvedWordsByGenre[genre] || [])) poolSet.add(w);
+  } else {
+    for (const words of Object.values(INITIAL_WORDS_BY_GENRE)) {
+      for (const w of words) poolSet.add(w);
+    }
+    for (const words of Object.values(state.approvedWordsByGenre)) {
+      for (const w of words) poolSet.add(w);
+    }
+  }
+  return [...poolSet];
+}
+
+function getDiceCandidates(genre, rule, bannedRow) {
+  const pool = getGenreWordPool(genre);
+  return pool.filter(w => !validateWord(w, rule || DEFAULT_RULE, bannedRow || null));
+}
+
+async function loadApprovedWords() {
+  if (!state.user) return;
+  try {
+    const q = query(collection(db, `${BASE_PATH}/wordPool`), where("status", "==", "approved"));
+    const qs = await getDocs(q);
+    const map = {};
+    qs.forEach(ds => {
+      const d = ds.data();
+      if (!d.word || !d.genre) return;
+      if (!map[d.genre]) map[d.genre] = [];
+      map[d.genre].push(d.word);
+    });
+    state.approvedWordsByGenre = map;
+  } catch (e) {
+    console.warn("承認済み単語プールの取得に失敗しました:", e);
+  }
 }
 
 // Build static UI grids
@@ -1408,15 +1522,13 @@ function buildStaticUI() {
     b.dataset.banPick = r;
     bw.appendChild(b);
   });
-  // Ranking genre chips
-  const rgw = $("rank-genre-wrap");
+  // Vote genre select
+  const vg = $("vote-genre-select");
   GENRES.forEach(g => {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.className = "chip-btn" + (g === state.rankGenre ? " active" : "");
-    b.textContent = g;
-    b.dataset.rankGenre = g;
-    rgw.appendChild(b);
+    const opt = document.createElement("option");
+    opt.value = g;
+    opt.textContent = g;
+    vg.appendChild(opt);
   });
   buildFlickKeyboard();
 }
@@ -1424,8 +1536,8 @@ function buildStaticUI() {
 const KEYBOARD_LAYOUT = [
   { type: "kana", row: "あ" }, { type: "kana", row: "か" }, { type: "kana", row: "さ" }, { type: "fn", act: "del", label: "削除" },
   { type: "kana", row: "た" }, { type: "kana", row: "な" }, { type: "kana", row: "は" }, { type: "fn", act: "clr", label: "クリア" },
-  { type: "kana", row: "ま" }, { type: "kana", row: "や" }, { type: "kana", row: "ら" }, { type: "fn", act: "move", label: "◀ / ▶" },
-  { type: "fn", act: "daku", label: "゛゜" }, { type: "kana", row: "わ" }, { type: "fn", act: "kana", label: "かな表" }, { type: "submit", act: "submit", label: "送信" }
+  { type: "kana", row: "ま" }, { type: "kana", row: "や" }, { type: "kana", row: "ら" }, { type: "fn", act: "dice", label: "" },
+  { type: "fn", act: "daku", label: "゛゜小" }, { type: "kana", row: "わ" }, { type: "fn", act: "kana", label: "かな表" }, { type: "submit", act: "submit", label: "送信" }
 ];
 
 function buildFlickKeyboard() {
@@ -1452,8 +1564,15 @@ function buildFlickKeyboard() {
       btn.id = "btn-kb-submit";
       btn.dataset.kbAct = "submit";
       btn.textContent = item.label;
-    } else {
+    } else if (item.act === "dice") {
       btn.className = "fk-key fn";
+      btn.id = "btn-kb-dice";
+      btn.dataset.kbAct = "dice";
+      btn.setAttribute("aria-label", "ランダム入力");
+      btn.setAttribute("title", "お題に沿ってランダム入力");
+      btn.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4" ry="4"/><circle cx="8.5" cy="8.5" r="1.3" fill="currentColor" stroke="none"/><circle cx="15.5" cy="8.5" r="1.3" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="8.5" cy="15.5" r="1.3" fill="currentColor" stroke="none"/><circle cx="15.5" cy="15.5" r="1.3" fill="currentColor" stroke="none"/></svg>';
+    } else {
+      btn.className = "fk-key fn" + (item.act === "daku" ? " daku" : "");
       btn.dataset.kbAct = item.act;
       if (item.act === "daku") btn.id = "btn-kb-daku";
       btn.textContent = item.label;
@@ -1473,7 +1592,6 @@ function showFlickPopup(anchorEl, row, activeDir) {
   const chars = SEION_ROWS[row];
   const popup = $("flick-popup");
   popup.innerHTML = "";
-  // 3x3 cross: [empty, up(2), empty, left(1), center(0), right(3), empty, down(4), empty]
   const map = [-1, 2, -1, 1, 0, 3, -1, 4, -1];
   for (const idx of map) {
     const cell = document.createElement("div");
@@ -1571,7 +1689,7 @@ function clearInput() {
 function toggleDaku() {
   if (!canAcceptInput()) return;
   if (state.room?.rule?.charSet === "seion46") {
-    showToast("清音46ルールでは濁音・半濁音は使えません");
+    showToast("清音46ルールでは濁音・半濁音・小書きは使えません");
     return;
   }
   let idx = state.inputChars[state.cursor] ? state.cursor : (state.cursor > 0 ? state.cursor - 1 : -1);
@@ -1583,6 +1701,22 @@ function toggleDaku() {
   if (!nxt) return;
   state.inputChars[idx] = nxt;
   playTone(620, 0.04);
+  renderInputBar();
+}
+function applyDiceWord() {
+  if (!canAcceptInput() || !state.room) return;
+  const genre = state.room.genre || null;
+  const candidates = getDiceCandidates(genre, state.room.rule, state.room.bannedRow);
+  if (!candidates.length) {
+    showToast(genre ? "このジャンルで条件に合う単語がありません" : "条件に合う単語がありません");
+    return;
+  }
+  const currentWord = state.inputChars.join("");
+  const filtered = candidates.length > 1 ? candidates.filter(w => w !== currentWord) : candidates;
+  const picked = pickRandom(filtered);
+  state.inputChars = [...picked];
+  state.cursor = 2;
+  playTone(660, 0.05, "triangle", 0.04);
   renderInputBar();
 }
 
@@ -1598,6 +1732,8 @@ function renderInputBar() {
   $("input-hint").style.color = err ? "var(--c-red)" : "var(--muted)";
   const submitBtn = $("btn-kb-submit");
   if (submitBtn) submitBtn.disabled = !(canAcceptInput() && word.length === 3 && !err);
+  const diceBtn = $("btn-kb-dice");
+  if (diceBtn) diceBtn.disabled = !canAcceptInput();
   $("flick-keyboard").classList.toggle("locked", !canAcceptInput());
 }
 
@@ -1692,7 +1828,6 @@ function renderKanaTable() {
   }
 }
 
-// Complete board/hint/scroll reset (fixes rematch hint carry-over bug!)
 function resetBoardState() {
   clearRevealTimers();
   state.inputChars = ["", "", ""];
@@ -1783,7 +1918,6 @@ function renderHistories(room, forceOppMode = null) {
   if (oppList.length === 0) oppEl.innerHTML = '<div class="hist-empty">推測なし</div>';
   else oppList.forEach((g, idx) => oppEl.appendChild(buildGuessRow(g, idx + 1, oppMode)));
 
-  // Auto-scroll rules
   if (myList.length > state.prevMyCount) {
     requestAnimationFrame(() => scrollToBottom(meEl, true));
   }
@@ -1801,7 +1935,7 @@ function renderHistories(room, forceOppMode = null) {
   state.prevOppCount = oppList.length;
 }
 
-// Cascade top-to-bottom reveal animation at match end
+// Cascade top-to-bottom reveal animation at match end (with 1-second pause after last row)
 function startCascadeReveal(room) {
   clearRevealTimers();
   const oppList = (room.guesses || []).filter(g => g.by !== state.myRole);
@@ -1845,7 +1979,9 @@ function startCascadeReveal(room) {
     state.revealTimers.push(t);
   });
 
-  const endT = setTimeout(() => finishCascadeReveal(true), 180 + oppList.length * 220 + 450);
+  // After last row starts (180 + (len-1)*220) + animation (280ms) + 1000ms idle pause
+  const endDelay = 180 + (oppList.length - 1) * 220 + 280 + 1000;
+  const endT = setTimeout(() => finishCascadeReveal(true), endDelay);
   state.revealTimers.push(endT);
 }
 
@@ -1854,7 +1990,7 @@ function finishCascadeReveal(openRes = true) {
   state.revealCompleted = true;
   if (state.room) renderHistories(state.room, state.postRevealVisible ? "word" : "color");
   $("reveal-strip").classList.add("show");
-  $("reveal-status").textContent = state.postRevealVisible ? "相手の入力を開示しました" : "感想戦：非表示中";
+  $("reveal-status").textContent = state.postRevealVisible ? "相手の入力を開示しました" : "終局後：非表示中";
   $("btn-reveal-action").textContent = "結果を見る";
   $("btn-reveal-action").dataset.revAct = "open-result";
   renderInputBar();
@@ -1866,7 +2002,6 @@ function calcRatingDelta(outcome, myRating, oppRating, oppUid, finishReason, gue
   const isRated = state.room?.matchType === "random";
   if (!isRated) return { delta: 0, note: "" };
 
-  // Anti-boost decay: ultra-short forfeit before any guesses
   if ((finishReason === "forfeit" || finishReason === "leave") && guessCount === 0 && outcome === "win") {
     return { delta: 0, note: "短時間決着のため変動なし" };
   }
@@ -1927,13 +2062,18 @@ function openResultModal(room) {
   const isDraw = room.winner === "draw";
   const out = $("res-outcome");
   out.textContent = isDraw ? "引き分け" : (isWin ? "勝利" : "敗北");
-  out.className = "res-outcome " + (isDraw ? "" : (isWin ? "win" : "lose"));
+  out.className = "res-outcome " + (isDraw ? "draw" : (isWin ? "win" : "lose"));
 
-  const reasonMap = {
-    solved: "3文字完全一致", draw: "同手数で正解",
-    forfeit: "降参", timeout: "時間切れ", leave: "相手が退出"
-  };
-  $("res-reason").textContent = reasonMap[room.finishReason] || "";
+  const reasonEl = $("res-reason");
+  const reasonMap = { forfeit: "降参", timeout: "時間切れ", leave: "相手が退出" };
+  if (reasonMap[room.finishReason]) {
+    reasonEl.textContent = reasonMap[room.finishReason];
+    reasonEl.style.display = "block";
+  } else {
+    reasonEl.textContent = "";
+    reasonEl.style.display = "none";
+  }
+
   $("res-my-word").textContent = room.secrets?.[state.myRole] || "---";
   $("res-opp-word").textContent = room.secrets?.[oppRole] || "---";
 
@@ -1946,13 +2086,6 @@ function openResultModal(room) {
     dbEl.style.display = "none";
   }
 
-  const sc = room.score || { p1: 0, p2: 0 };
-  $("res-score-box").textContent = `連戦スコア あなた ${sc[state.myRole] || 0} - ${sc[oppRole] || 0} 相手`;
-
-  const tgl = $("btn-res-reveal-toggle");
-  tgl.classList.toggle("on", state.postRevealVisible);
-  tgl.textContent = state.postRevealVisible ? "ON" : "OFF";
-
   const myRem = !!room.rematch?.[state.myRole];
   const oppRem = !!room.rematch?.[oppRole];
   $("btn-res-rematch").disabled = myRem || !!room.leftBy;
@@ -1961,6 +2094,51 @@ function openResultModal(room) {
     ? "相手がルームから退出しました"
     : (oppRem && !myRem ? "相手が再戦を希望しています" : "");
   openModal("modal-result");
+}
+
+function updateTimerUI(r) {
+  const numEl = $("bar-score");
+  const barEl = $("turn-timer-bar");
+  if (!r || !numEl || !barEl) return;
+
+  if (r.status === "setting") {
+    const elapsed = Math.max(0, Date.now() - (r.setupStartedAtMs || Date.now()));
+    const remMs = Math.max(0, Math.min(SETUP_LIMIT_MS, SETUP_LIMIT_MS - elapsed));
+    const rem = Math.ceil(remMs / 1000);
+    const pct = (remMs / SETUP_LIMIT_MS) * 100;
+    numEl.textContent = String(rem);
+    numEl.classList.toggle("warn", rem <= 10);
+    barEl.style.width = `${pct}%`;
+    barEl.classList.remove("mid", "low");
+    if (pct <= 20) barEl.classList.add("low");
+    else if (pct <= 50) barEl.classList.add("mid");
+    return;
+  }
+  if (r.status === "playing") {
+    if (r.rule.turnLimitSec === 0) {
+      numEl.textContent = "∞";
+      numEl.classList.remove("warn");
+      barEl.style.width = "100%";
+      barEl.classList.remove("mid", "low");
+      return;
+    }
+    const limitMs = r.rule.turnLimitSec * 1000;
+    const elapsed = Math.max(0, Date.now() - (r.turnStartedAtMs || Date.now()));
+    const remMs = Math.max(0, Math.min(limitMs, limitMs - elapsed));
+    const rem = Math.ceil(remMs / 1000);
+    const pct = (remMs / limitMs) * 100;
+    numEl.textContent = String(rem);
+    numEl.classList.toggle("warn", rem <= 5);
+    barEl.style.width = `${pct}%`;
+    barEl.classList.remove("mid", "low");
+    if (pct <= 20) barEl.classList.add("low");
+    else if (pct <= 50) barEl.classList.add("mid");
+    return;
+  }
+  numEl.textContent = "--";
+  numEl.classList.remove("warn");
+  barEl.style.width = "0%";
+  barEl.classList.remove("mid", "low");
 }
 
 function renderRoom(room) {
@@ -1975,28 +2153,27 @@ function renderRoom(room) {
     state.handledFinishedKey = null;
     lastDeltaInfo = null;
     resetBoardState();
-  }
 
-  $("game-mode-badge").textContent = room.matchType === "random" ? "レート戦" : `部屋 ${room.code}`;
-  $("game-genre-badge").textContent = room.genre ? room.genre : "ジャンルなし";
-
-  const chips = getRuleChips(room.rule, room.bannedRow);
-  const chipWrap = $("game-rule-chips");
-  chipWrap.innerHTML = "";
-  chipWrap.classList.toggle("show", chips.length > 0);
-  for (const ch of chips) {
-    const sp = document.createElement("span");
-    sp.className = "r-chip" + (ch.ban ? " ban" : "");
-    sp.textContent = ch.text;
-    chipWrap.appendChild(sp);
+    // If rematch starts with random banned row, trigger roll animation for both players
+    if (
+      room.status === "setting" &&
+      room.rule?.bannedRowMode === "random" &&
+      room.bannedRow &&
+      state.rolledSessionId !== room.sessionId &&
+      !$("modal-vs").classList.contains("open") &&
+      !$("modal-roll").classList.contains("open")
+    ) {
+      state.rolledSessionId = room.sessionId;
+      playBannedRowRoll(room.bannedRow).then(() => {
+        if (state.room && state.screen === "game") renderRoom(state.room);
+      });
+    }
   }
 
   $("bar-me-name").textContent = me?.name || state.save.name;
   $("bar-me-meta").textContent = `R${me?.rating ?? state.save.rating} / 最高${me?.maxStreak ?? state.save.maxStreak}連勝`;
   $("bar-opp-name").textContent = opp?.name || "待機中";
   $("bar-opp-meta").textContent = opp ? `R${opp.rating ?? 1500} / 最高${opp.maxStreak ?? 0}連勝` : "---";
-  const sc = room.score || { p1: 0, p2: 0 };
-  $("bar-score").textContent = `${sc[state.myRole] || 0} - ${sc[oppRole] || 0}`;
 
   const inSetup = room.status === "setting";
   const inPlay = room.status === "playing";
@@ -2004,7 +2181,18 @@ function renderRoom(room) {
 
   $("setup-panel").classList.toggle("show", inSetup);
   $("board-panel").classList.toggle("show", inPlay || inFin);
-  $("btn-surrender").style.display = inPlay ? "inline-block" : "none";
+
+  const genreLabel = $("setup-genre-label");
+  const genreEl = $("setup-genre");
+  if (room.genre) {
+    genreLabel.style.display = "block";
+    genreEl.textContent = room.genre;
+    genreEl.classList.remove("none");
+  } else {
+    genreLabel.style.display = "none";
+    genreEl.textContent = "ジャンルなし";
+    genreEl.classList.add("none");
+  }
 
   const tb = $("turn-bar");
   tb.className = "turn-bar";
@@ -2012,13 +2200,6 @@ function renderRoom(room) {
     const myDone = !!room.secrets?.[state.myRole];
     tb.textContent = myDone ? "相手のお題設定を待っています" : "お題の3文字を入力してください";
     $("setup-wait").textContent = myDone ? `あなたのお題：「${room.secrets[state.myRole]}」を設定済み` : "";
-    const parts = [];
-    if (room.rule.charSet === "seion46") parts.push("清音46文字のみ");
-    if (room.bannedRow) parts.push(`${room.bannedRow}行は使用不可`);
-    if (!room.rule.allowDup) parts.push("同じ文字の重複NG");
-    $("setup-desc").textContent = parts.length
-      ? `下のキーボードで相手にあてさせる3文字を入力してください（${parts.join("・")}）。`
-      : "下のキーボードで相手にあてさせる3文字を入力し、「送信」を押してください。";
   } else if (inPlay) {
     const isMyTurn = room.turn === state.myRole;
     if (room.lastChance) {
@@ -2036,6 +2217,7 @@ function renderRoom(room) {
     renderHistories(room, state.revealCompleted && state.postRevealVisible ? "word" : null);
   }
 
+  updateTimerUI(room);
   updateKeyboardHints();
   renderKanaTable();
   renderInputBar();
@@ -2053,41 +2235,27 @@ function renderRoom(room) {
   }
 }
 
-// Timer tick + timeout enforcement
+// Timer tick (100ms for smooth seek bar) + timeout enforcement
 function startRoomTicker() {
   clearInterval(state.tickTimer);
   state.tickTimer = setInterval(() => {
     const r = state.room;
     if (!r || state.screen !== "game") return;
-    const tEl = $("game-timer");
+    updateTimerUI(r);
     if (r.status === "setting") {
       const rem = Math.max(0, Math.ceil((SETUP_LIMIT_MS - (Date.now() - (r.setupStartedAtMs || Date.now()))) / 1000));
-      tEl.textContent = `${rem}s`;
-      tEl.classList.toggle("warn", rem <= 10);
       if (rem === 0 && r.secrets?.[state.myRole] && !r.secrets?.[state.myRole === "p1" ? "p2" : "p1"]) {
         claimTimeoutWin("setup");
       }
       return;
     }
-    if (r.status === "playing") {
-      if (r.rule.turnLimitSec === 0) {
-        tEl.textContent = "∞";
-        tEl.classList.remove("warn");
-        return;
-      }
+    if (r.status === "playing" && r.rule.turnLimitSec > 0) {
       const limitMs = r.rule.turnLimitSec * 1000;
-      const rem = Math.max(0, Math.ceil((limitMs - (Date.now() - (r.turnStartedAtMs || Date.now()))) / 1000));
-      tEl.textContent = `${rem}s`;
-      tEl.classList.toggle("warn", rem <= 5);
-      // Waiting player claims timeout after 2.5s grace
       if (r.turn !== state.myRole && Date.now() - (r.turnStartedAtMs || Date.now()) > limitMs + 2500) {
         claimTimeoutWin("turn");
       }
-    } else {
-      tEl.textContent = "--";
-      tEl.classList.remove("warn");
     }
-  }, 500);
+  }, 100);
 }
 
 async function claimTimeoutWin(kind) {
@@ -2095,6 +2263,7 @@ async function claimTimeoutWin(kind) {
   state.submitting = true;
   const oppRole = state.myRole === "p1" ? "p2" : "p1";
   try {
+    let finishedRoomData = null;
     await runTransaction(db, async (tx) => {
       const ref = doc(db, `${BASE_PATH}/rooms/${state.roomCode}`);
       const snap = await tx.get(ref);
@@ -2105,13 +2274,20 @@ async function claimTimeoutWin(kind) {
       if (kind === "setup" && d.status === "setting" && d.secrets[state.myRole] && !d.secrets[oppRole] && now - d.setupStartedAtMs >= SETUP_LIMIT_MS) {
         const sc = { ...(d.score || { p1: 0, p2: 0 }) };
         sc[state.myRole] = (sc[state.myRole] || 0) + 1;
-        tx.update(ref, { status: "finished", winner: state.myRole, finishReason: "timeout", score: sc, updatedAt: serverTimestamp(), updatedAtMs: now });
+        const upd = { status: "finished", winner: state.myRole, finishReason: "timeout", score: sc, updatedAt: serverTimestamp(), updatedAtMs: now };
+        tx.update(ref, upd);
+        finishedRoomData = { ...d, ...upd };
       } else if (kind === "turn" && d.status === "playing" && d.rule.turnLimitSec > 0 && d.turn !== state.myRole && now - d.turnStartedAtMs > d.rule.turnLimitSec * 1000 + 2500) {
         const sc = { ...(d.score || { p1: 0, p2: 0 }) };
         sc[state.myRole] = (sc[state.myRole] || 0) + 1;
-        tx.update(ref, { status: "finished", winner: state.myRole, finishReason: "timeout", score: sc, updatedAt: serverTimestamp(), updatedAtMs: now });
+        const upd = { status: "finished", winner: state.myRole, finishReason: "timeout", score: sc, updatedAt: serverTimestamp(), updatedAtMs: now };
+        tx.update(ref, upd);
+        finishedRoomData = { ...d, ...upd };
       }
     });
+    if (finishedRoomData) {
+      recordRankingStats(finishedRoomData).catch(() => {});
+    }
   } catch (e) {
     console.warn(e);
   } finally {
@@ -2187,7 +2363,7 @@ async function submitCurrentWord() {
     state.inputChars = ["", "", ""];
     state.cursor = 0;
     playTone(720, 0.06, "sine", 0.045);
-    if (finishedRoomData && finishedRoomData.matchType === "random") {
+    if (finishedRoomData) {
       recordRankingStats(finishedRoomData).catch(() => {});
     }
   } catch (e) {
@@ -2199,24 +2375,27 @@ async function submitCurrentWord() {
   }
 }
 
-// Record secretStats & openingStats (strictly matchType === 'random'!)
+// Record secretStats (ALL modes & ALL genres combined) and openingStats (random rated only)
 async function recordRankingStats(roomObj) {
-  if (roomObj.matchType !== "random") return;
   const now = Date.now();
-  // secretStats
-  if (roomObj.genre && roomObj.secrets?.p1 && roomObj.secrets?.p2) {
+  // secretStats: all genres and all match types combined in secretStats/ALL__{word}
+  if (roomObj.secrets?.p1 && roomObj.secrets?.p2) {
     const counts = {};
-    for (const w of [roomObj.secrets.p1, roomObj.secrets.p2]) counts[w] = (counts[w] || 0) + 1;
+    for (const w of [roomObj.secrets.p1, roomObj.secrets.p2]) {
+      counts[w] = (counts[w] || 0) + 1;
+    }
     for (const [w, inc] of Object.entries(counts)) {
-      const ref = doc(db, `${BASE_PATH}/secretStats/${roomObj.genre}__${w}`);
+      const ref = doc(db, `${BASE_PATH}/secretStats/ALL__${w}`);
       await runTransaction(db, async (tx) => {
         const s = await tx.get(ref);
-        if (!s.exists()) tx.set(ref, { genre: roomObj.genre, word: w, count: inc, updatedAtMs: now });
-        else tx.update(ref, { count: s.data().count + inc, updatedAtMs: now });
+        if (!s.exists()) tx.set(ref, { genre: "__all__", word: w, count: inc, updatedAtMs: now });
+        else tx.update(ref, { count: (s.data().count || 0) + inc, updatedAtMs: now });
       });
     }
+    state.rankCache = {};
   }
-  // openingStats
+  // openingStats: strictly matchType === 'random'
+  if (roomObj.matchType !== "random") return;
   const p1First = (roomObj.guesses || []).find(g => g.by === "p1")?.word;
   const p2First = (roomObj.guesses || []).find(g => g.by === "p2")?.word;
   const opCounts = {};
@@ -2227,9 +2406,25 @@ async function recordRankingStats(roomObj) {
     await runTransaction(db, async (tx) => {
       const s = await tx.get(ref);
       if (!s.exists()) tx.set(ref, { word: w, count: inc, updatedAtMs: now });
-      else tx.update(ref, { count: s.data().count + inc, updatedAtMs: now });
+      else tx.update(ref, { count: (s.data().count || 0) + inc, updatedAtMs: now });
     });
   }
+}
+
+async function proceedToGameAfterVs() {
+  clearTimeout(state.vsTimer);
+  state.vsTimer = null;
+  closeModal("modal-vs");
+  const d = state.room;
+  if (!d) return;
+  if (d.rule?.bannedRowMode === "random" && d.bannedRow && state.rolledSessionId !== d.sessionId) {
+    state.rolledSessionId = d.sessionId;
+    await playBannedRowRoll(d.bannedRow);
+  }
+  if (!state.room) return;
+  showScreen("game");
+  startRoomTicker();
+  renderRoom(state.room);
 }
 
 // Subscribe room
@@ -2238,7 +2433,9 @@ function listenRoom(code, role, showVs = false) {
   state.roomCode = code;
   state.myRole = role;
   state.activeSessionId = null;
+  state.rolledSessionId = null;
   let vsShown = false;
+  loadApprovedWords().catch(() => {});
 
   const ref = doc(db, `${BASE_PATH}/rooms/${code}`);
   state.unsubRoom = onSnapshot(ref, (snap) => {
@@ -2261,16 +2458,11 @@ function listenRoom(code, role, showVs = false) {
       $("vs-me-streak").textContent = me.maxStreak ?? 0;
       openModal("modal-vs");
       clearTimeout(state.vsTimer);
-      state.vsTimer = setTimeout(() => {
-        closeModal("modal-vs");
-        showScreen("game");
-        startRoomTicker();
-        renderRoom(d);
-      }, 2200);
+      state.vsTimer = setTimeout(() => { proceedToGameAfterVs(); }, 2200);
       return;
     }
 
-    if ($("modal-vs").classList.contains("open")) {
+    if ($("modal-vs").classList.contains("open") || $("modal-roll").classList.contains("open")) {
       state.room = d;
       return;
     }
@@ -2338,7 +2530,6 @@ async function startRatedMatchmaking() {
       roomCode: null, matchedBy: null, updatedAtMs: Date.now()
     });
 
-    // Listen to own ticket for incoming match
     state.unsubTicket = onSnapshot(myTicketRef, (snap) => {
       if (!snap.exists()) return;
       const t = snap.data();
@@ -2350,11 +2541,9 @@ async function startRatedMatchmaking() {
       }
     });
 
-    // Try matching immediately with an active waiting ticket
     const matched = await tryClaimWaitingOpponent(myUid, myTicketRef);
     if (matched) return;
 
-    // Periodic heartbeat & retry
     state.heartbeatTimer = setInterval(async () => {
       try {
         await updateDoc(myTicketRef, { updatedAtMs: Date.now() });
@@ -2382,7 +2571,6 @@ async function tryClaimWaitingOpponent(myUid, myTicketRef) {
     if (d.uid !== myUid && now - (d.updatedAtMs || 0) < 60000) candidates.push(d);
   });
   if (!candidates.length) return false;
-  // Sort by closest rating
   candidates.sort((a, b) => Math.abs((a.rating || 1500) - state.save.rating) - Math.abs((b.rating || 1500) - state.save.rating));
   const target = candidates[0];
   const oppRef = doc(db, `${BASE_PATH}/matchmaking/${target.uid}`);
@@ -2483,6 +2671,7 @@ function renderCodeModal() {
 
 function playBannedRowRoll(finalRow) {
   return new Promise((resolve) => {
+    $("roll-sub").textContent = "8行（あ〜ら）から1行をランダムに選びます";
     openModal("modal-roll");
     let count = 0;
     const total = 14;
@@ -2494,6 +2683,7 @@ function playBannedRowRoll(finalRow) {
         playTone(380 + count * 18, 0.03, "square", 0.02);
       } else {
         clearInterval(state.rollTimer);
+        state.rollTimer = null;
         $("roll-char").textContent = `${finalRow}行`;
         $("roll-sub").textContent = "禁止行が決定しました";
         playTone(760, 0.09, "triangle", 0.05);
@@ -2518,30 +2708,29 @@ async function startCodeRoom() {
   $("code-err").textContent = "";
 
   const rule = { ...state.draftRule, genreMode: state.draftGenreMode };
-  let resolvedBan = null;
-  if (rule.bannedRowMode === "fixed") resolvedBan = state.draftBanFixed;
-  else if (rule.bannedRowMode === "random") resolvedBan = pickRandom(BAN_ROWS);
+  const initialBan = rule.bannedRowMode === "fixed" ? state.draftBanFixed : null;
 
   try {
     const ref = doc(db, `${BASE_PATH}/rooms/${code}`);
     let role = null;
-    let rolledRow = null;
 
     await runTransaction(db, async (tx) => {
       const snap = await tx.get(ref);
       const now = Date.now();
       if (!snap.exists()) {
-        tx.set(ref, buildRoomPayload({ code, matchType: "code", rule, genre, bannedRow: resolvedBan }));
+        tx.set(ref, buildRoomPayload({ code, matchType: "code", rule, genre, bannedRow: initialBan }));
         role = "p1";
-        rolledRow = resolvedBan;
         return;
       }
       const d = snap.data();
       if (d.status === "waiting" && d.players?.p2 === null && d.players?.p1?.uid !== state.user.uid) {
+        const isRandomBan = d.rule?.bannedRowMode === "random";
+        const matchedBan = isRandomBan ? pickRandom(BAN_ROWS) : d.bannedRow;
         tx.update(ref, {
           status: "setting",
+          bannedRow: matchedBan,
           players: { p1: d.players.p1, p2: makePlayerObj() },
-          setupStartedAtMs: now,
+          setupStartedAtMs: isRandomBan ? now + ROLL_BUFFER_MS : now,
           updatedAt: serverTimestamp(),
           updatedAtMs: now
         });
@@ -2553,18 +2742,14 @@ async function startCodeRoom() {
         return;
       }
       if (d.status === "finished" || now - (d.updatedAtMs || 0) > RECLAIM_MS) {
-        tx.set(ref, buildRoomPayload({ code, matchType: "code", rule, genre, bannedRow: resolvedBan }));
+        tx.set(ref, buildRoomPayload({ code, matchType: "code", rule, genre, bannedRow: initialBan }));
         role = "p1";
-        rolledRow = resolvedBan;
         return;
       }
       throw new Error("room-busy");
     });
 
     closeModal("modal-code");
-    if (role === "p1" && rule.bannedRowMode === "random" && rolledRow) {
-      await playBannedRowRoll(rolledRow);
-    }
     if (role === "p1") {
       $("match-title").textContent = `部屋コード：${code}`;
       $("match-sub").textContent = "相手の入室を待っています…";
@@ -2584,6 +2769,7 @@ async function performSurrender() {
   if (!state.roomCode || !state.room) return;
   const oppRole = state.myRole === "p1" ? "p2" : "p1";
   try {
+    let finishedRoomData = null;
     await runTransaction(db, async (tx) => {
       const ref = doc(db, `${BASE_PATH}/rooms/${state.roomCode}`);
       const snap = await tx.get(ref);
@@ -2592,11 +2778,16 @@ async function performSurrender() {
       if (d.status === "finished") return;
       const sc = { ...(d.score || { p1: 0, p2: 0 }) };
       sc[oppRole] = (sc[oppRole] || 0) + 1;
-      tx.update(ref, {
+      const upd = {
         status: "finished", winner: oppRole, finishReason: "forfeit",
         score: sc, updatedAt: serverTimestamp(), updatedAtMs: Date.now()
-      });
+      };
+      tx.update(ref, upd);
+      finishedRoomData = { ...d, ...upd };
     });
+    if (finishedRoomData) {
+      recordRankingStats(finishedRoomData).catch(() => {});
+    }
   } catch (e) {
     showToast("降参処理に失敗しました");
   }
@@ -2604,7 +2795,6 @@ async function performSurrender() {
 
 async function requestRematch() {
   if (!state.roomCode || !state.room) return;
-  const oppRole = state.myRole === "p1" ? "p2" : "p1";
   try {
     await runTransaction(db, async (tx) => {
       const ref = doc(db, `${BASE_PATH}/rooms/${state.roomCode}`);
@@ -2616,7 +2806,8 @@ async function requestRematch() {
       const now = Date.now();
       if (rem.p1 && rem.p2) {
         const nextGenre = d.rule.genreMode === "random" ? pickRandom(GENRES) : d.genre;
-        const nextBan = d.rule.bannedRowMode === "random" ? pickRandom(BAN_ROWS) : d.bannedRow;
+        const isRandomBan = d.rule.bannedRowMode === "random";
+        const nextBan = isRandomBan ? pickRandom(BAN_ROWS) : d.bannedRow;
         tx.update(ref, {
           status: "setting",
           genre: nextGenre,
@@ -2624,7 +2815,7 @@ async function requestRematch() {
           starter: d.starter === "p1" ? "p2" : "p1",
           secrets: { p1: null, p2: null },
           turn: d.starter === "p1" ? "p2" : "p1",
-          setupStartedAtMs: now,
+          setupStartedAtMs: isRandomBan ? now + REMATCH_ROLL_BUFFER_MS : now,
           turnStartedAtMs: now,
           lastChance: false,
           guesses: [],
@@ -2669,7 +2860,8 @@ async function leaveGameToHome() {
       });
     } catch {}
   }
-  state.roomCode = null; state.room = null; state.myRole = null; state.activeSessionId = null;
+  state.roomCode = null; state.room = null; state.myRole = null;
+  state.activeSessionId = null; state.rolledSessionId = null;
   resetBoardState();
   closeAllModals();
   showScreen("home");
@@ -2705,11 +2897,12 @@ function updateRankCooldownBtn() {
 }
 
 async function loadRanking(forceRefresh = false) {
-  $("rank-genre-wrap").style.display = state.rankTab === "secret" ? "grid" : "none";
   document.querySelectorAll("[data-rank-tab]").forEach(b => b.classList.toggle("active", b.dataset.rankTab === state.rankTab));
-  document.querySelectorAll("[data-rank-genre]").forEach(b => b.classList.toggle("active", b.dataset.rankGenre === state.rankGenre));
+  $("rank-meta").textContent = state.rankTab === "secret"
+    ? "全ジャンル合算（1回以上・上位50件）"
+    : "レート戦集計（1回以上・上位50件）";
 
-  const cacheKey = state.rankTab === "secret" ? `secret:${state.rankGenre}` : "opening";
+  const cacheKey = state.rankTab === "secret" ? "secret:all" : "opening";
   if (forceRefresh) {
     if (Date.now() < state.rankCooldownUntil) return;
     state.rankCooldownUntil = Date.now() + RANK_COOLDOWN_MS;
@@ -2726,7 +2919,7 @@ async function loadRanking(forceRefresh = false) {
   try {
     let q;
     if (state.rankTab === "secret") {
-      q = query(collection(db, `${BASE_PATH}/secretStats`), where("genre", "==", state.rankGenre), orderBy("count", "desc"), limit(50));
+      q = query(collection(db, `${BASE_PATH}/secretStats`), where("genre", "==", "__all__"), orderBy("count", "desc"), limit(50));
     } else {
       q = query(collection(db, `${BASE_PATH}/openingStats`), orderBy("count", "desc"), limit(50));
     }
@@ -2762,6 +2955,223 @@ function renderRankItems(items) {
   });
 }
 
+// Vote modal logic
+function switchVoteTab(tab) {
+  state.voteTab = tab;
+  document.querySelectorAll("[data-vote-tab]").forEach(b => b.classList.toggle("active", b.dataset.voteTab === tab));
+  $("vote-panel-vote").style.display = tab === "vote" ? "block" : "none";
+  $("vote-panel-register").style.display = tab === "register" ? "flex" : "none";
+  if (tab === "vote") renderVoteCard();
+  else $("vote-reg-err").textContent = "";
+}
+
+async function loadPendingWords() {
+  if (!state.user) {
+    state.pendingWords = [];
+    renderVoteCard();
+    return;
+  }
+  state.voteLoading = true;
+  renderVoteCard();
+  try {
+    const q = query(collection(db, `${BASE_PATH}/wordPool`), where("status", "==", "pending"), limit(50));
+    const qs = await getDocs(q);
+    const uid = state.user.uid;
+    const list = [];
+    qs.forEach(ds => {
+      const d = ds.data();
+      if (!d.word || !d.genre) return;
+      if (d.createdBy === uid) return;
+      if (d.voters && d.voters[uid]) return;
+      if (state.votedWordsSession.has(d.word)) return;
+      list.push({ word: d.word, genre: d.genre });
+    });
+    state.pendingWords = list;
+  } catch (e) {
+    console.warn("投票待ち単語の取得に失敗しました:", e);
+    state.pendingWords = [];
+    showToast("投票データの読み込みに失敗しました");
+  } finally {
+    state.voteLoading = false;
+    renderVoteCard();
+  }
+}
+
+function renderVoteCard() {
+  const wrap = $("vote-card-wrap");
+  if (!wrap) return;
+  if (state.voteLoading) {
+    wrap.innerHTML = '<div class="small-note" style="text-align:center;padding:24px 12px;">読み込み中…</div>';
+    return;
+  }
+  const item = state.pendingWords[0];
+  if (!item) {
+    wrap.innerHTML = '<div class="small-note" style="text-align:center;padding:24px 12px;">投票待ちのお題はありません</div>';
+    return;
+  }
+  wrap.innerHTML = "";
+  const card = document.createElement("div");
+  card.className = "vote-card";
+  const wEl = document.createElement("div");
+  wEl.className = "vote-word";
+  wEl.textContent = item.word;
+  const gEl = document.createElement("div");
+  gEl.className = "vote-genre";
+  gEl.textContent = item.genre;
+  const actions = document.createElement("div");
+  actions.className = "vote-actions";
+  const agreeBtn = document.createElement("button");
+  agreeBtn.type = "button";
+  agreeBtn.className = "vote-btn agree";
+  agreeBtn.dataset.voteChoice = "approve";
+  agreeBtn.textContent = "賛成";
+  agreeBtn.disabled = state.votingBusy;
+  const disagreeBtn = document.createElement("button");
+  disagreeBtn.type = "button";
+  disagreeBtn.className = "vote-btn disagree";
+  disagreeBtn.dataset.voteChoice = "reject";
+  disagreeBtn.textContent = "反対";
+  disagreeBtn.disabled = state.votingBusy;
+  actions.append(agreeBtn, disagreeBtn);
+  card.append(wEl, gEl, actions);
+  wrap.appendChild(card);
+}
+
+async function castVote(choice) {
+  if (!state.user || state.votingBusy) return;
+  const item = state.pendingWords[0];
+  if (!item) return;
+
+  state.votingBusy = true;
+  renderVoteCard();
+  const uid = state.user.uid;
+  let becameApproved = false;
+
+  try {
+    await runTransaction(db, async (tx) => {
+      const ref = doc(db, `${BASE_PATH}/wordPool/${item.word}`);
+      const snap = await tx.get(ref);
+      if (!snap.exists()) return;
+      const d = snap.data();
+      if (d.status !== "pending") return;
+      if (d.createdBy === uid || (d.voters && d.voters[uid])) return;
+
+      const approve = (d.approve || 0) + (choice === "approve" ? 1 : 0);
+      const reject = (d.reject || 0) + (choice === "reject" ? 1 : 0);
+      let status = "pending";
+      if (approve >= VOTE_APPROVE_THRESHOLD) {
+        status = "approved";
+        becameApproved = true;
+      } else if (reject >= VOTE_REJECT_THRESHOLD) {
+        status = "rejected";
+      }
+      tx.update(ref, {
+        approve,
+        reject,
+        status,
+        [`voters.${uid}`]: choice,
+        updatedAtMs: Date.now()
+      });
+    });
+
+    state.votedWordsSession.add(item.word);
+    state.pendingWords.shift();
+    playTone(640, 0.04, "sine", 0.035);
+    showToast("投票しました");
+    if (becameApproved) {
+      if (!state.approvedWordsByGenre[item.genre]) state.approvedWordsByGenre[item.genre] = [];
+      if (!state.approvedWordsByGenre[item.genre].includes(item.word)) {
+        state.approvedWordsByGenre[item.genre].push(item.word);
+      }
+    }
+  } catch (e) {
+    console.error(e);
+    showToast("投票の送信に失敗しました");
+  } finally {
+    state.votingBusy = false;
+    renderVoteCard();
+  }
+}
+
+async function submitNewWord() {
+  if (!state.user) {
+    $("vote-reg-err").textContent = "接続を初期化中です";
+    return;
+  }
+  if (state.registeringWord) return;
+  const word = $("vote-word-input").value.replace(/\s+/g, "").trim();
+  const genre = $("vote-genre-select").value;
+  const errEl = $("vote-reg-err");
+
+  if (!GENRES.includes(genre)) {
+    errEl.textContent = "ジャンルを選択してください";
+    return;
+  }
+  const vErr = validateWord(word, { charSet: "all81", allowDup: true }, null);
+  if (vErr) {
+    errEl.textContent = vErr;
+    return;
+  }
+  if (ALL_INITIAL_WORDS.has(word)) {
+    errEl.textContent = "すでに登録されている単語です";
+    return;
+  }
+
+  errEl.textContent = "";
+  state.registeringWord = true;
+  $("btn-vote-submit").disabled = true;
+
+  try {
+    const now = Date.now();
+    await runTransaction(db, async (tx) => {
+      const ref = doc(db, `${BASE_PATH}/wordPool/${word}`);
+      const snap = await tx.get(ref);
+      if (snap.exists()) {
+        const d = snap.data();
+        if (d.status === "pending") throw new Error("dup-pending");
+        if (d.status === "approved") throw new Error("dup-approved");
+      }
+      tx.set(ref, {
+        word,
+        genre,
+        status: "pending",
+        approve: 0,
+        reject: 0,
+        voters: {},
+        createdBy: state.user.uid,
+        createdAtMs: now,
+        updatedAtMs: now
+      });
+    });
+
+    $("vote-word-input").value = "";
+    playTone(720, 0.05, "sine", 0.04);
+    showToast(`「${word}」を登録しました`);
+  } catch (e) {
+    if (e.message === "dup-pending") errEl.textContent = "すでに投票待ちの単語です";
+    else if (e.message === "dup-approved") errEl.textContent = "すでに承認済みの単語です";
+    else {
+      console.error(e);
+      errEl.textContent = "登録に失敗しました";
+    }
+  } finally {
+    state.registeringWord = false;
+    $("btn-vote-submit").disabled = false;
+  }
+}
+
+// Details scroll into view when expanded
+const advDetails = $("code-adv-details");
+if (advDetails) {
+  advDetails.addEventListener("toggle", () => {
+    if (advDetails.open) {
+      requestAnimationFrame(() => {
+        advDetails.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      });
+    }
+  });
+}
+
 // Unified delegated click handler
 document.addEventListener("click", (e) => {
   const target = e.target;
@@ -2770,7 +3180,7 @@ document.addEventListener("click", (e) => {
 
   // Backdrop click close (excluding active matching/vs/roll/result/surrender)
   if (target.classList.contains("modal-backdrop")) {
-    const closable = ["modal-code","modal-info-tip","modal-stats","modal-rules","modal-ranking","modal-kana","modal-profile","modal-settings"];
+    const closable = ["modal-code","modal-info-tip","modal-stats","modal-vote","modal-rules","modal-ranking","modal-kana","modal-profile","modal-settings"];
     if (closable.includes(target.id)) closeModal(target.id);
     return;
   }
@@ -2802,12 +3212,18 @@ document.addEventListener("click", (e) => {
     const act = kbAct.dataset.kbAct;
     if (act === "del") deleteChar();
     else if (act === "clr") clearInput();
-    else if (act === "move") { if (canAcceptInput()) { state.cursor = (state.cursor + 1) % 3; renderInputBar(); } }
+    else if (act === "dice") applyDiceWord();
     else if (act === "daku") toggleDaku();
     else if (act === "kana") { renderKanaTable(); openModal("modal-kana"); }
     else if (act === "submit") submitCurrentWord();
     return;
   }
+
+  // Vote tabs & choices
+  const vtab = target.closest("[data-vote-tab]");
+  if (vtab) { switchVoteTab(vtab.dataset.voteTab); return; }
+  const vchoice = target.closest("[data-vote-choice]");
+  if (vchoice) { castVote(vchoice.dataset.voteChoice); return; }
 
   // Code modal controls
   const numBtn = target.closest("[data-numpad]");
@@ -2853,11 +3269,9 @@ document.addEventListener("click", (e) => {
   const rl = target.closest("[data-rule-lc]");
   if (rl) { state.draftRule.lastChance = rl.dataset.ruleLc === "true"; renderCodeModal(); return; }
 
-  // Ranking tabs & genres
+  // Ranking tabs
   const rtab = target.closest("[data-rank-tab]");
   if (rtab) { state.rankTab = rtab.dataset.rankTab; loadRanking(false); return; }
-  const rg = target.closest("[data-rank-genre]");
-  if (rg) { state.rankGenre = rg.dataset.rankGenre; loadRanking(false); return; }
 
   // Theme switch
   const tp = target.closest("[data-theme-pick]");
@@ -2890,6 +3304,13 @@ document.addEventListener("click", (e) => {
       persistSave(); applyTheme();
       break;
     case "btn-stats": renderStats(); openModal("modal-stats"); break;
+    case "btn-vote":
+      openModal("modal-vote");
+      switchVoteTab("vote");
+      loadPendingWords();
+      loadApprovedWords().catch(() => {});
+      break;
+    case "btn-vote-submit": submitNewWord(); break;
     case "btn-rules": openModal("modal-rules"); break;
     case "btn-ranking": openModal("modal-ranking"); loadRanking(false); break;
     case "btn-rank-refresh": loadRanking(true); break;
@@ -2901,13 +3322,14 @@ document.addEventListener("click", (e) => {
       openModal("modal-code");
       break;
     case "btn-code-start": startCodeRoom(); break;
-    case "btn-vs-skip":
-      clearTimeout(state.vsTimer);
-      closeModal("modal-vs");
-      if (state.room) { showScreen("game"); startRoomTicker(); renderRoom(state.room); }
+    case "btn-vs-skip": proceedToGameAfterVs(); break;
+    case "btn-game-exit":
+      if (state.room && (state.room.status === "setting" || state.room.status === "playing")) {
+        openModal("modal-surrender");
+      } else {
+        leaveGameToHome();
+      }
       break;
-    case "btn-game-exit": leaveGameToHome(); break;
-    case "btn-surrender": openModal("modal-surrender"); break;
     case "btn-confirm-surrender": performSurrender(); break;
     case "opp-jump-btn":
       scrollToBottom($("hist-opp"), true);
@@ -2917,12 +3339,6 @@ document.addEventListener("click", (e) => {
     case "btn-reveal-action":
       if (btn.dataset.revAct === "skip") finishCascadeReveal(true);
       else if (state.room) openResultModal(state.room);
-      break;
-    case "btn-res-reveal-toggle":
-      state.postRevealVisible = !state.postRevealVisible;
-      btn.classList.toggle("on", state.postRevealVisible);
-      btn.textContent = state.postRevealVisible ? "ON" : "OFF";
-      if (state.room) renderHistories(state.room, state.postRevealVisible ? "word" : "color");
       break;
     case "btn-res-replay":
       if (state.room) {
@@ -2943,6 +3359,7 @@ applyTheme();
 onAuthStateChanged(auth, (u) => {
   state.user = u;
   state.authReady = true;
+  if (u) loadApprovedWords().catch(() => {});
 });
 signInAnonymously(auth).catch((err) => {
   console.error(err);
